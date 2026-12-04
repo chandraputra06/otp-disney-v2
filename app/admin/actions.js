@@ -35,6 +35,30 @@ export async function saveAccount(formData) {
   redirect('/admin?notice=' + (ok ? 'saved' : 'save_failed'));
 }
 
+export async function removePhone(accountId) {
+  await requireAdmin();
+  const id = String(accountId || '');
+  if (!/^[a-f\d-]{36}$/i.test(id)) redirect('/admin?notice=invalid');
+  let notice = 'phone_remove_failed';
+  try {
+    const db = createSupabaseAdmin();
+    const { data: account, error } = await db.from('otp_accounts').select('disney_email').eq('id', id).eq('service', 'disney').single();
+    if (error) throw new Error('account_missing');
+    const email = account.disney_email;
+    // Without a number the account is only reachable by email, so that email must exist and be unique.
+    const { data: sameEmail, error: emailError } = await db.from('otp_accounts').select('id').eq('service', 'disney').eq('disney_email', email || '');
+    if (emailError) throw new Error('database_unavailable');
+    if (!validEmail(email) || sameEmail.some((row) => row.id !== id)) {
+      notice = 'phone_email_required';
+    } else {
+      const result = await db.from('otp_accounts').update({ phone_number: null }).eq('id', id).eq('service', 'disney').eq('disney_email', email).select('id');
+      if (!result.error && result.data?.length === 1) notice = 'phone_removed';
+    }
+  } catch { /* Notice does not expose database internals. */ }
+  revalidatePath('/admin');
+  redirect('/admin?notice=' + notice);
+}
+
 export async function signOut() {
   const db = await createSupabaseServerClient();
   await db.auth.signOut();

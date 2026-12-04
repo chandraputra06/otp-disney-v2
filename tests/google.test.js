@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchLatestDisneyOtp } from '../lib/google.js';
+import { checkGmailConnection, fetchLatestDisneyOtp } from '../lib/google.js';
 import { email, response, NOW, RECIPIENT } from './fixtures.js';
 
 const config = {
@@ -238,4 +238,24 @@ test('does not use an older code when the selected inline body is too large or t
     assert.equal(result.message_id, 'fresh');
     assert.equal(result.otp_code, undefined);
   }
+});
+
+test('reports a connection as disconnected only when Google rejects the grant or scope', async () => {
+  const check = (fetchImpl, refreshToken = 'test-refresh') =>
+    checkGmailConnection(refreshToken, { config, fetchImpl });
+  const scope = 'https://www.googleapis.com/auth/gmail.readonly';
+
+  assert.equal(await check(async (url, options) => {
+    assert.equal(options.body.get('refresh_token'), 'test-refresh');
+    return response({ access_token: 'new', scope });
+  }), 'connected');
+
+  assert.equal(await check(async () => response({ access_token: 'new' })), 'connected');
+  assert.equal(await check(async () => response({ access_token: 'new', scope: 'openid' })), 'disconnected');
+  assert.equal(await check(async () => response({ error: 'invalid_grant' }, 400)), 'disconnected');
+  assert.equal(await check(async () => assert.fail(), null), 'disconnected');
+
+  assert.equal(await check(async () => response({ error: 'invalid_client' }, 401)), 'unknown');
+  assert.equal(await check(async () => response({}, 503)), 'unknown');
+  assert.equal(await check(async () => { throw new Error('network'); }), 'unknown');
 });

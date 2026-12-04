@@ -1,9 +1,12 @@
 import { redirect } from 'next/navigation';
 import { getAdminUser } from '@/lib/auth';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
+import { checkGmailConnection } from '@/lib/google';
 import { mailboxIdentity } from '@/lib/otp-parser';
 import { Header, Footer } from '@/components/Brand';
+import { ConnectionBadge, DisconnectedWarning } from '@/components/ConnectionStatus';
 import Icon from '@/components/Icon';
+import RemovePhoneButton from '@/components/RemovePhoneButton';
 import SaveButton from '@/components/SaveButton';
 import { saveAccount, signOut } from './actions';
 
@@ -12,6 +15,9 @@ export const dynamic = 'force-dynamic';
 const notices = {
   connected: 'Gmail berhasil terhubung ke akun yang sesuai. Sekarang coba ambil OTP.',
   saved: 'Pengaturan akun berhasil disimpan.',
+  phone_removed: 'Nomor berhasil dihapus. Akun ini sekarang dicari dengan Email Disney.',
+  phone_email_required: 'Nomor belum dihapus. Simpan dulu Email Disney yang tidak dipakai akun lain.',
+  phone_remove_failed: 'Nomor belum terhapus. Pastikan migrasi 002_email_only_accounts.sql sudah dijalankan di Supabase, lalu coba lagi.',
   wrong_email: 'Gmail yang dipilih tidak sesuai email Disney akun ini. Hubungkan kembali dengan Gmail yang benar.',
   connect_failed: 'Gmail belum berhasil terhubung. Periksa konfigurasi OAuth, redirect URI, dan email Disney.',
   refresh_missing: 'Google belum memberikan izin akses berkelanjutan. Hubungkan ulang dan izinkan akses Gmail.',
@@ -30,7 +36,7 @@ export default async function AdminPage({ searchParams }) {
     const db = createSupabaseAdmin();
     const response = await db
       .from('otp_accounts')
-      .select('id,phone_number,label,is_active,disney_email,last_status,gmail_tokens(gmail_email,otp_account_id)')
+      .select('id,phone_number,label,is_active,disney_email,last_status,gmail_tokens(gmail_email,refresh_token)')
       .eq('service', 'disney')
       .order('created_at');
 
@@ -39,6 +45,21 @@ export default async function AdminPage({ searchParams }) {
   } catch {
     error = true;
   }
+
+  // Dimulai bersamaan dan tidak ditunggu, supaya halaman langsung tampil.
+  const checks = new Map();
+
+  for (const account of accounts) {
+    const token = Array.isArray(account.gmail_tokens) ? account.gmail_tokens[0] : account.gmail_tokens;
+    if (token) checks.set(account.id, checkGmailConnection(token.refresh_token));
+  }
+
+  const activeConnections = accounts
+    .filter((account) => account.is_active && checks.has(account.id))
+    .map((account) => ({
+      name: account.label || account.disney_email || account.phone_number || 'Akun Disney+',
+      check: checks.get(account.id),
+    }));
 
   return (
     <div className="site-shell">
@@ -60,7 +81,7 @@ export default async function AdminPage({ searchParams }) {
         {notices[params.notice] && (
           <p
             role="status"
-            className={'notice' + (['saved', 'connected'].includes(params.notice) ? ' success' : '')}
+            className={'notice' + (['saved', 'connected', 'phone_removed'].includes(params.notice) ? ' success' : '')}
           >
             {notices[params.notice]}
           </p>
@@ -72,6 +93,8 @@ export default async function AdminPage({ searchParams }) {
             001_reliable_otp.sql terlebih dahulu.
           </p>
         )}
+
+        <DisconnectedWarning connections={activeConnections} />
 
         <div className="admin-grid">
           {accounts.map((account, index) => {
@@ -91,9 +114,7 @@ export default async function AdminPage({ searchParams }) {
                     <span className="account-count">
                       ACCOUNT {String(index + 1).padStart(2, '0')}
                     </span>
-                    <span className={'connection-status' + (verified ? ' connected' : '')}>
-                      {verified ? 'Kotak Gmail sesuai' : token ? 'Perlu diperiksa' : 'Belum terhubung'}
-                    </span>
+                    <ConnectionBadge check={checks.get(account.id)} verified={verified} />
                   </div>
 
                   <h2>{account.label || 'Akun Disney+'}</h2>
@@ -114,6 +135,7 @@ export default async function AdminPage({ searchParams }) {
                     <label htmlFor={'phone-' + account.id}>Nomor terdaftar (opsional)</label>
                     <div className="input-wrap">
                       <input
+                        key={account.phone_number || 'empty'}
                         id={'phone-' + account.id}
                         name="phone_number"
                         type="tel"
@@ -121,6 +143,13 @@ export default async function AdminPage({ searchParams }) {
                         placeholder="Kosongkan jika hanya email"
                         maxLength={40}
                       />
+                      {account.phone_number && account.disney_email && (
+                        <RemovePhoneButton
+                          accountId={account.id}
+                          phone={account.phone_number}
+                          email={account.disney_email}
+                        />
+                      )}
                     </div>
 
                     <label htmlFor={'email-' + account.id}>Email Disney</label>

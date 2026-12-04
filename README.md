@@ -66,13 +66,25 @@ Contoh callback lokal adalah `http://localhost:3000/api/google/callback`. Untuk 
 1. Masuk ke `/login` dengan akun admin Supabase.
 2. Buka **Kelola akun**.
 3. Pilih kartu akun yang ingin diatur.
-4. Periksa nama akun dan nomor terdaftar. Kosongkan nomor jika akun hanya memakai email.
+4. Periksa nama akun dan nomor terdaftar. Jika akun hanya memakai email, klik **Hapus** di kolom nomor.
 5. Di Gmail, buka pesan Disney+ dan klik panah detail di bawah nama pengirim. Salin alamat lengkap pada **To/Kepada** ke kolom **Email Disney**, termasuk titik dan tanda tambah. Klik **Simpan**.
 6. Untuk koneksi pertama, klik **Hubungkan Gmail** dan pilih Gmail yang menerima email tersebut. Gunakan **Hubungkan ulang Gmail** jika kotak masuk berubah atau Google meminta izin kembali.
-7. Periksa alamat **Gmail yang terhubung** dan label **Kotak Gmail sesuai**.
+7. Periksa alamat **Gmail yang terhubung** dan label **Terhubung**.
 8. Ulangi untuk setiap akun.
 
-Label **Kotak Gmail sesuai** menunjukkan identitas kotak masuk yang terhubung. Saat mencari pesan, aplikasi juga membandingkan alamat penerima di email dengan `disney_email` milik akun yang dipilih.
+Status koneksi diperiksa langsung ke Google setiap kali Kelola akun dibuka:
+
+| Label | Arti dan tindakan |
+| --- | --- |
+| Terhubung | Izin Gmail masih berlaku dan kotak masuknya sesuai dengan Email Disney. |
+| Terputus | Izin Gmail dicabut atau kedaluwarsa. Klik **Hubungkan ulang Gmail**. |
+| Perlu diperiksa | Gmail yang terhubung berbeda dari Email Disney atau belum diverifikasi. |
+| Belum bisa dicek | Google sedang tidak bisa dihubungi atau konfigurasi OAuth bermasalah. Muat ulang halaman. |
+| Belum terhubung | Akun belum pernah dihubungkan ke Gmail. |
+
+Jika akun terputus kira-kira setiap tujuh hari, periksa **Publishing status** di Google Cloud (Google Auth Platform, bagian Audience). Pada status **Testing**, izin Gmail kedaluwarsa setelah tujuh hari. Ubah ke **In production**, lalu hubungkan ulang setiap akun satu kali.
+
+Saat mencari pesan, aplikasi juga membandingkan alamat penerima di email dengan `disney_email` milik akun yang dipilih.
 
 ## Menggunakan Orinimo
 
