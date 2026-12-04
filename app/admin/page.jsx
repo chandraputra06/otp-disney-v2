@@ -15,8 +15,8 @@ const notices = {
   wrong_email: 'Gmail yang dipilih tidak sesuai email Disney akun ini. Hubungkan kembali dengan Gmail yang benar.',
   connect_failed: 'Gmail belum berhasil terhubung. Periksa konfigurasi OAuth, redirect URI, dan email Disney.',
   refresh_missing: 'Google belum memberikan izin akses berkelanjutan. Hubungkan ulang dan izinkan akses Gmail.',
-  invalid: 'Periksa nomor dan alamat email. Semua akun harus punya email Disney yang jelas.',
-  save_failed: 'Akun belum tersimpan. Pastikan nomor belum digunakan dan migrasi database sudah dijalankan.',
+  invalid: 'Periksa nomor dan alamat email. Nomor boleh kosong, tetapi semua akun harus punya email Disney yang jelas.',
+  save_failed: 'Akun belum tersimpan. Pastikan nomor atau email belum digunakan akun lain, dan migrasi 002_email_only_accounts.sql sudah dijalankan untuk akun tanpa nomor.',
 };
 
 export default async function AdminPage({ searchParams }) {
@@ -49,7 +49,7 @@ export default async function AdminPage({ searchParams }) {
           <div>
             <span className="eyebrow">BEHIND THE POPCORN</span>
             <h1>Rumah untuk akunmu.</h1>
-            <p>Pastikan setiap nomor terhubung ke email Disney dan Gmail yang tepat.</p>
+            <p>Pastikan setiap akun terhubung ke email Disney dan Gmail yang tepat.</p>
           </div>
 
           <form action={signOut}>
@@ -111,15 +111,15 @@ export default async function AdminPage({ searchParams }) {
                       />
                     </div>
 
-                    <label htmlFor={'phone-' + account.id}>Nomor terdaftar</label>
+                    <label htmlFor={'phone-' + account.id}>Nomor terdaftar (opsional)</label>
                     <div className="input-wrap">
                       <input
                         id={'phone-' + account.id}
                         name="phone_number"
                         type="tel"
-                        defaultValue={account.phone_number}
+                        defaultValue={account.phone_number || ''}
+                        placeholder="Kosongkan jika hanya email"
                         maxLength={40}
-                        required
                       />
                     </div>
 
@@ -175,7 +175,7 @@ export default async function AdminPage({ searchParams }) {
 
         <section className="add-account">
           <h2>Tambah teman movie night.</h2>
-          <p>Satu nomor, satu email Disney, satu koneksi Gmail.</p>
+          <p>Satu email Disney, satu koneksi Gmail. Nomor boleh dikosongkan.</p>
 
           <form className="main-form" action={saveAccount}>
             <div>
@@ -186,14 +186,13 @@ export default async function AdminPage({ searchParams }) {
             </div>
 
             <div>
-              <label htmlFor="new-phone">Nomor terdaftar</label>
+              <label htmlFor="new-phone">Nomor (opsional)</label>
               <div className="input-wrap">
                 <input
                   id="new-phone"
                   name="phone_number"
                   type="tel"
                   placeholder="08 / +62 / kode negara lain"
-                  required
                   maxLength={40}
                 />
               </div>
@@ -219,7 +218,8 @@ export default async function AdminPage({ searchParams }) {
 
         <p className="admin-help">
           Isi Email Disney sesuai kolom To (Kepada) di detail email Disney+, termasuk titik
-          dan tanda tambah. Simpan alamat untuk nomor tersebut. Hubungkan ulang Gmail jika
+          dan tanda tambah. Akun tanpa nomor dicari
+          memakai Email Disney ini. Hubungkan ulang Gmail jika
           akun kotak masuknya berubah.
         </p>
 

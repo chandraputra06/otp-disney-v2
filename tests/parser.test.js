@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractOtp, selectLatestOtp, mailboxIdentity } from '../lib/otp-parser.js';
+import { allowedSenders, DEFAULT_SENDERS, extractOtp, selectLatestOtp, mailboxIdentity } from '../lib/otp-parser.js';
 import { email, NOW, RECIPIENT } from './fixtures.js';
 
 const select = (messages) => selectLatestOtp(messages, { recipient: RECIPIENT, now: NOW });
@@ -251,5 +251,29 @@ test('rejects seven vertically split digits, URL references and narrative text w
     'It will expire in 15 minutes. 1234567 If you need help',
   ]) {
     assert.equal(select([email({ text })]).parse_detail, 'format');
+  }
+});
+
+test('reads the MyDisney template without extra configuration', () => {
+  const message = email({
+    sender: 'verify@my.disney.com',
+    subject: 'Your one-time passcode for Disney+',
+    text: null,
+    html: '<h1>Here’s your one-time passcode for Disney+</h1><p>Use this passcode to verify the email address associated with your MyDisney account. It will expire in 15 minutes.</p><p><b>019015</b></p><p>If you did not make this request, please visit our <a href="https://example.invalid">Help Center</a> for more information.</p><p>More convenience. More joy.</p>',
+  });
+
+  assert.equal(select([message]).otp_code, '019015');
+  assert.equal(select([email({ sender: 'verify@my.disney.com.example.net' })]).search_detail, 'sender');
+});
+
+test('configured senders extend the built-in list regardless of separators or quoting', () => {
+  assert.deepEqual(allowedSenders(), DEFAULT_SENDERS);
+  assert.deepEqual(allowedSenders('disneyplus@trx.mail2.disneyplus.com'), DEFAULT_SENDERS);
+
+  for (const value of [
+    'one@example.com,two@example.com', 'one@example.com; two@example.com',
+    '"one@example.com\ntwo@example.com"', 'One <ONE@example.com>, Two <two@example.com>',
+  ]) {
+    assert.deepEqual(allowedSenders(value), [...DEFAULT_SENDERS, 'one@example.com', 'two@example.com']);
   }
 });

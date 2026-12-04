@@ -23,7 +23,7 @@ export function Guide({ login = false }) {
     <div className="guide-heading"><span className="eyebrow">LESS WAITING, MORE WATCHING</span><h2 id="guide-title">Tiga langkah. Lalu, play!</h2></div>
     <div className="steps">
       <article><span className="step-number">01</span><div><h3>{login ? 'Masuk ke Orinimo' : 'Minta kode Disney+'}</h3><p>{login ? 'Gunakan akun admin yang sudah terdaftar.' : 'Minta kode login melalui aplikasi atau situs Disney+.'}</p></div></article>
-      <article><span className="step-number">02</span><div><h3>{login ? 'Cari nomor terdaftar' : 'Masukkan nomormu'}</h3><p>{login ? 'Minta OTP dari Disney+, lalu cek nomor akunmu.' : 'Orinimo akan memeriksa email akun yang sesuai.'}</p></div></article>
+      <article><span className="step-number">02</span><div><h3>{login ? 'Cari akun terdaftar' : 'Masukkan nomor atau email'}</h3><p>{login ? 'Minta OTP dari Disney+, lalu cek dengan nomor atau email akunmu.' : 'Orinimo akan memeriksa email akun yang sesuai.'}</p></div></article>
       <article><span className="step-number">03</span><div><h3>Salin. Tempel. Nonton!</h3><p>Gunakan kode terbaru sebelum masa berlakunya habis.</p></div></article>
     </div>
   </section>;

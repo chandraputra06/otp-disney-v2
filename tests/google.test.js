@@ -29,6 +29,7 @@ test('uses exact senders and an epoch filter, reads bodies in parallel, picks ne
     if (url.includes('/messages?')) {
       const q = new URL(url).searchParams.get('q');
       assert.match(q, /from:disneyplus@trx.mail2.disneyplus.com/);
+      assert.match(q, /from:verify@my.disney.com/);
       assert.match(q, /after:\d+/);
       return response({ messages: [{ id: 'old' }, { id: 'new' }] });
     }

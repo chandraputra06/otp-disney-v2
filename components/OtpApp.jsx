@@ -5,7 +5,7 @@ import { Header, Footer, Guide } from './Brand';
 import Mascot from './Mascot';
 import Icon from './Icon';
 import { liveRequest, useOtp } from './useOtp';
-import { phoneVariants } from '@/lib/phone';
+import { parseIdentifier } from '@/lib/account-identifier';
 
 function timeWita(iso) {
   return new Intl.DateTimeFormat('id-ID', {
@@ -20,7 +20,7 @@ function timeWita(iso) {
 function makeDemoRequest(scenario) {
   const timestamp = Date.now();
 
-  return async (_phone, previous, signal) => {
+  return async (_identifier, previous, signal) => {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(resolve, 700);
 
@@ -72,7 +72,7 @@ function makeDemoRequest(scenario) {
 }
 
 export default function OtpApp({ demo = false }) {
-  const [phone, setPhone] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [validation, setValidation] = useState('');
   const [scenario, setScenario] = useState('success');
   const [toast, setToast] = useState('');
@@ -113,8 +113,8 @@ export default function OtpApp({ demo = false }) {
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
-  function updatePhone(value) {
-    setPhone(value);
+  function updateIdentifier(value) {
+    setIdentifier(value);
     setValidation('');
     setToast('');
     otp.reset();
@@ -124,13 +124,13 @@ export default function OtpApp({ demo = false }) {
     event.preventDefault();
     setToast('');
 
-    if (!phoneVariants(phone).length) {
-      setValidation('Isi nomor terdaftar, 10–15 digit, ya.');
+    if (!parseIdentifier(identifier)) {
+      setValidation('Isi nomor terdaftar (10–15 digit) atau email Disney yang lengkap, ya.');
       return;
     }
 
     setValidation('');
-    otp.run(phone);
+    otp.run(identifier);
   }
 
   async function copyCode() {
@@ -204,33 +204,36 @@ export default function OtpApp({ demo = false }) {
                 </div>
 
                 <h2>Pop! Cari kodenya.</h2>
-                <p className="card-description">Masukkan nomor yang terdaftar di Orinimo.</p>
+                <p className="card-description">Masukkan nomor atau email yang terdaftar di Orinimo.</p>
 
                 <form onSubmit={submit} className="main-form otp-form">
-                  <label htmlFor="phone">Nomor terdaftar</label>
+                  <label htmlFor="identifier">Nomor atau email terdaftar</label>
                   <div className={'input-wrap' + (validation ? ' invalid' : '')}>
-                    <Icon name="phone" />
+                    <Icon name={identifier.includes('@') ? 'mail' : 'phone'} />
                     <input
-                      id="phone"
-                      name="phone"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      placeholder="Contoh: 0812 3456 7890"
-                      value={phone}
-                      maxLength={40}
-                      onChange={(event) => updatePhone(event.target.value)}
+                      id="identifier"
+                      name="identifier"
+                      type="text"
+                      inputMode="email"
+                      autoComplete="on"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      placeholder="0812 3456 7890 atau nama@gmail.com"
+                      value={identifier}
+                      maxLength={254}
+                      onChange={(event) => updateIdentifier(event.target.value)}
                       aria-invalid={Boolean(validation)}
-                      aria-describedby={validation ? 'phone-error' : 'phone-hint'}
+                      aria-describedby={validation ? 'identifier-error' : 'identifier-hint'}
                     />
                   </div>
 
-                  <span className="input-hint" id="phone-hint">
-                    Bisa pakai 08, +62, atau kode negara lainnya.
+                  <span className="input-hint" id="identifier-hint">
+                    Cukup salah satu. Nomor bisa pakai 08, +62, atau kode negara lainnya.
                   </span>
 
                   {validation && (
-                    <p className="form-error" id="phone-error" role="alert">{validation}</p>
+                    <p className="form-error" id="identifier-error" role="alert">{validation}</p>
                   )}
 
                   <button type="submit" className="primary-button" disabled={otp.busy || !otp.online}>
@@ -244,13 +247,13 @@ export default function OtpApp({ demo = false }) {
                     <div className="empty-result searching">
                       <span className="loading-dots"><i /><i /><i /></span>
                       <h3>Sebentar, popcorn lagi bekerja.</h3>
-                      <p>Memeriksa email terbaru untuk nomor ini.</p>
+                      <p>Memeriksa email terbaru untuk akun ini.</p>
                     </div>
                   ) : !otp.result ? (
                     <div className="empty-result">
                       <span className="empty-icon"><Icon name="mail" size={24} /><i>✦</i></span>
                       <h3>Kode kamu akan muncul di sini.</h3>
-                      <p>Sudah minta kode dari Disney+?<br />Masukkan nomormu, lalu klik tombol di atas.</p>
+                      <p>Sudah minta kode dari Disney+?<br />Masukkan nomor atau emailmu, lalu klik tombol di atas.</p>
                     </div>
                   ) : (
                     <div className={'result-content ' + (good ? 'result-success' : failed ? 'result-error' : 'result-waiting')}>
@@ -372,7 +375,7 @@ export default function OtpApp({ demo = false }) {
             <summary>Kodenya belum muncul, harus bagaimana?<span>+</span></summary>
             <p>
               Jika email sudah ada di Gmail, buka panah detail di bawah nama pengirim.
-              Cocokkan alamat To (Kepada) dengan Email Disney untuk nomor itu di Kelola akun,
+              Cocokkan alamat To (Kepada) dengan Email Disney akun itu di Kelola akun,
               termasuk titik dan tanda tambah.
             </p>
           </details>

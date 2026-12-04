@@ -25,11 +25,11 @@ npm run dev
 
 ## Database Supabase
 
-Gunakan proyek Supabase aktif yang dipakai oleh deployment Orinimo. Untuk database kosong, jalankan seluruh isi `supabase/migrations/001_reliable_otp.sql` di SQL Editor Supabase. Jika skema v2 sudah terpasang, pembaruan parser ini cukup diterapkan melalui file aplikasi.
+Gunakan proyek Supabase aktif yang dipakai oleh deployment Orinimo. Untuk database kosong, jalankan seluruh isi `supabase/migrations/001_reliable_otp.sql` di SQL Editor Supabase. Setelah itu, jalankan `supabase/migrations/002_email_only_accounts.sql`. Jika skema v2 sudah terpasang, cukup jalankan file 002. Migrasi ini membuat nomor boleh kosong dan tidak mengubah data yang ada.
 
 | Data | Lokasi |
 | --- | --- |
-| Nomor terdaftar | `otp_accounts.phone_number` |
+| Nomor terdaftar (boleh kosong) | `otp_accounts.phone_number` |
 | Identitas akun | `otp_accounts.id` |
 | Email penerima Disney+ | `otp_accounts.disney_email` |
 | Relasi koneksi Gmail | `gmail_tokens.otp_account_id` |
@@ -51,7 +51,7 @@ Gunakan nilai dari proyek Supabase aktif dan OAuth Client Google milik aplikasi.
 | `GOOGLE_REDIRECT_URI` | URL callback di deployment yang dipakai |
 | `ADMIN_EMAILS` | Alamat login admin Supabase Auth, dipisahkan koma jika lebih dari satu |
 | `OAUTH_STATE_SECRET` | Nilai acak minimal 32 karakter untuk sesi koneksi Google |
-| `DISNEY_OTP_SENDERS` | Opsional. Pengirim bawaan adalah `disneyplus@trx.mail2.disneyplus.com` |
+| `DISNEY_OTP_SENDERS` | Opsional. Pengirim tambahan, dipisahkan koma. `disneyplus@trx.mail2.disneyplus.com` dan `verify@my.disney.com` (MyDisney) selalu dikenali |
 
 Untuk membuat `OAUTH_STATE_SECRET` saat menyiapkan proyek pertama kali:
 
@@ -66,7 +66,7 @@ Contoh callback lokal adalah `http://localhost:3000/api/google/callback`. Untuk 
 1. Masuk ke `/login` dengan akun admin Supabase.
 2. Buka **Kelola akun**.
 3. Pilih kartu akun yang ingin diatur.
-4. Periksa nama akun dan nomor terdaftar.
+4. Periksa nama akun dan nomor terdaftar. Kosongkan nomor jika akun hanya memakai email.
 5. Di Gmail, buka pesan Disney+ dan klik panah detail di bawah nama pengirim. Salin alamat lengkap pada **To/Kepada** ke kolom **Email Disney**, termasuk titik dan tanda tambah. Klik **Simpan**.
 6. Untuk koneksi pertama, klik **Hubungkan Gmail** dan pilih Gmail yang menerima email tersebut. Gunakan **Hubungkan ulang Gmail** jika kotak masuk berubah atau Google meminta izin kembali.
 7. Periksa alamat **Gmail yang terhubung** dan label **Kotak Gmail sesuai**.
@@ -77,7 +77,7 @@ Label **Kotak Gmail sesuai** menunjukkan identitas kotak masuk yang terhubung. S
 ## Menggunakan Orinimo
 
 1. Minta kode dari Disney+.
-2. Masukkan nomor terdaftar di Orinimo.
+2. Masukkan nomor terdaftar atau Email Disney akun tersebut di Orinimo. Cukup salah satu.
 3. Klik **Ambil kode OTP**.
 4. Setelah ditemukan, cocokkan waktu penerimaan yang ditampilkan dalam WITA.
 5. Klik **Salin kode** dan masukkan kodenya ke Disney+.

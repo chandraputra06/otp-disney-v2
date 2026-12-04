@@ -50,6 +50,15 @@ test('PostgreSQL migration preserves mappings and enforces leases and privileges
       await db.exec("update otp_accounts set disney_email='two@example.com'");
       assert.equal((await db.query("select finish_otp_check($1,$2,$3,'one@example.com','success','test',now()) ok",[account,lock,version])).rows[0].ok,false);
     });
+    await t.test('email-only accounts are allowed after migration 002 and numbers stay unique',async()=>{
+      const insert="insert into otp_accounts(phone_number,disney_email) values($1,$2)";
+      await assert.rejects(db.query(insert,[null,'three@example.com']),/not-null/);
+      const emailOnly=await readFile(new URL('../supabase/migrations/002_email_only_accounts.sql',import.meta.url),'utf8');
+      await db.exec(emailOnly);await db.exec(emailOnly);
+      await db.query(insert,[null,'three@example.com']);await db.query(insert,[null,'four@example.com']);
+      await assert.rejects(db.query(insert,['081234567890','five@example.com']),/unique/);
+      assert.equal((await db.query('select phone_number from otp_accounts where id=$1',[account])).rows[0].phone_number,'081234567890');
+    });
     await t.test('anon/authenticated roles cannot read tokens or call the claim function',async()=>{
       await db.exec('set role authenticated');
       await assert.rejects(db.query('select refresh_token from public.gmail_tokens'),/permission denied/);

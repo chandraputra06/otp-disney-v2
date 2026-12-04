@@ -5,7 +5,7 @@ import { createOAuthState, verifyOAuthState } from '../lib/oauth-state.js';
 import { isAdminUser } from '../lib/admin-policy.js';
 
 const signingSecret='secret-for-tests-only-01234567890123456789';
-const request=(body={phone_number:'081234567890'},headers={})=>new Request('https://orinimo.example/api/otp',{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
+const request=(body={identifier:'081234567890'},headers={})=>new Request('https://orinimo.example/api/otp',{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
 test('API requires an authenticated admin before any account lookup',async()=>{
   const response=await handleOtpRequest(request(),{authenticate:async()=>null,fetchOtp:async()=>assert.fail()});
   assert.equal(response.status,401);assert.match(response.headers.get('cache-control'),/no-store/);
@@ -14,9 +14,16 @@ test('rejects cross-origin credentialed requests',async()=>{
   const response=await handleOtpRequest(request(undefined,{origin:'https://evil.example'}),{authenticate:async()=>assert.fail()});
   assert.equal(response.status,403);
 });
-test('validates request fields and does not coerce objects to phone numbers',async()=>{
+test('validates request fields and does not coerce objects to identifiers',async()=>{
   const deps={authenticate:async()=>({id:'user'}),fetchOtp:async()=>assert.fail()};
-  for(const body of [{phone_number:{}},{phone_number:'123'},{phone_number:'081234567890',previous_message_id:123}]) assert.equal((await handleOtpRequest(request(body),deps)).status,422);
+  for(const body of [{},{identifier:{}},{identifier:'123'},{identifier:'nama@'},{identifier:'081234567890',previous_message_id:123}]) assert.equal((await handleOtpRequest(request(body),deps)).status,422);
+});
+test('accepts either a phone number or an email',async()=>{
+  for(const identifier of ['081234567890','nama@gmail.com']){
+    let received;
+    const response=await handleOtpRequest(request({identifier}),{authenticate:async()=>true,fetchOtp:async(value)=>{received=value;return {status:'not_found'};}});
+    assert.equal(response.status,200);assert.equal(received,identifier);
+  }
 });
 test('returns actual Retry-After and hides internal database exceptions',async()=>{
   const deps={authenticate:async()=>true,fetchOtp:async()=>({status:'cooldown',retry_after:7,otp_code:null})};

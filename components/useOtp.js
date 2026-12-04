@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export async function liveRequest(phone, previousMessageId, signal) {
+export async function liveRequest(identifier, previousMessageId, signal) {
   const response = await fetch('/api/otp', {
     method: 'POST',
     cache: 'no-store',
@@ -10,7 +10,7 @@ export async function liveRequest(phone, previousMessageId, signal) {
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      phone_number: phone,
+      identifier,
       previous_message_id: previousMessageId,
     }),
   });
@@ -46,7 +46,7 @@ export function useOtp(request = liveRequest) {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [automatic, setAutomatic] = useState(true);
-  const [activePhone, setActivePhone] = useState('');
+  const [activeAccount, setActiveAccount] = useState('');
   const [now, setNow] = useState(0);
   const [nextCheck, setNextCheck] = useState(0);
   const [foreground, setForeground] = useState(true);
@@ -55,7 +55,7 @@ export function useOtp(request = liveRequest) {
   const controller = useRef(null);
   const generation = useRef(0);
   const latestId = useRef(null);
-  const phoneRef = useRef('');
+  const accountRef = useRef('');
   const startedAt = useRef(0);
   const failures = useRef(0);
 
@@ -93,19 +93,19 @@ export function useOtp(request = liveRequest) {
     generation.current += 1;
     controller.current?.abort();
     controller.current = null;
-    phoneRef.current = '';
+    accountRef.current = '';
     latestId.current = null;
     failures.current = 0;
     startedAt.current = 0;
 
-    setActivePhone('');
+    setActiveAccount('');
     setResult(null);
     setBusy(false);
     setNextCheck(0);
     setAutomatic(true);
   }, []);
 
-  const run = useCallback(async (phone, manual = true) => {
+  const run = useCallback(async (identifier, manual = true) => {
     controller.current?.abort();
 
     const id = ++generation.current;
@@ -114,20 +114,20 @@ export function useOtp(request = liveRequest) {
 
     const timeout = setTimeout(() => pending.abort(), 45_000);
 
-    if (phoneRef.current !== phone) latestId.current = null;
+    if (accountRef.current !== identifier) latestId.current = null;
 
     if (manual) {
       startedAt.current = Date.now();
       failures.current = 0;
     }
 
-    phoneRef.current = phone;
-    setActivePhone(phone);
+    accountRef.current = identifier;
+    setActiveAccount(identifier);
     setBusy(true);
     setResult(null);
 
     try {
-      const data = await request(phone, latestId.current, pending.signal);
+      const data = await request(identifier, latestId.current, pending.signal);
       if (id !== generation.current) return;
 
       if (data.message_id) latestId.current = data.message_id;
@@ -176,7 +176,7 @@ export function useOtp(request = liveRequest) {
   useEffect(() => {
     if (
       !automatic || !result || busy || !foreground || !online ||
-      !activePhone || STOP_STATUSES.has(result.status)
+      !activeAccount || STOP_STATUSES.has(result.status)
     ) {
       return;
     }
@@ -187,12 +187,12 @@ export function useOtp(request = liveRequest) {
     }
 
     const timer = setTimeout(
-      () => run(activePhone, false),
+      () => run(activeAccount, false),
       Math.max(0, nextCheck - Date.now())
     );
 
     return () => clearTimeout(timer);
-  }, [automatic, result, busy, foreground, online, activePhone, nextCheck, run]);
+  }, [automatic, result, busy, foreground, online, activeAccount, nextCheck, run]);
 
   const toggleAutomatic = () => {
     if (!automatic) {
@@ -208,7 +208,7 @@ export function useOtp(request = liveRequest) {
     result,
     busy,
     automatic,
-    activePhone,
+    activeAccount,
     now,
     foreground,
     online,
