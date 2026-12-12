@@ -266,6 +266,17 @@ test('reads the MyDisney template without extra configuration', () => {
   assert.equal(select([email({ sender: 'verify@my.disney.com.example.net' })]).search_detail, 'sender');
 });
 
+test('reads the Indonesian MyDisney subject', () => {
+  const message = email({
+    sender: 'verify@my.disney.com',
+    subject: 'Kode sandi sekali pakai Anda untuk Disney+',
+    code: '284615',
+  });
+
+  assert.equal(select([message]).otp_code, '284615');
+  assert.equal(select([email({ sender: 'verify@my.disney.com', subject: 'Kami mendeteksi upaya masuk.' })]).search_detail, 'subject');
+});
+
 test('configured senders extend the built-in list regardless of separators or quoting', () => {
   assert.deepEqual(allowedSenders(), DEFAULT_SENDERS);
   assert.deepEqual(allowedSenders('disneyplus@trx.mail2.disneyplus.com'), DEFAULT_SENDERS);
